@@ -1,0 +1,58 @@
+import yfinance as yf
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+tickers = ["AAPL", "DAL", "XOM", "AMZN", "^GSPC"]
+
+data = yf.download(tickers, start="2019-01-01", end="2022-12-31")["Close"]
+
+# Clean data
+data = data.dropna()
+normalized = data / data.iloc[0] * 100
+
+normalized.plot(figsize=(10,6))
+plt.title("Stock Performance (Normalised to 100)")
+plt.show()
+returns = data.pct_change().dropna()
+
+returns.mean()      # average return
+returns.std()       # volatility
+volatility = returns.rolling(20).std()
+
+volatility.plot(figsize=(10,6))
+plt.title("Rolling Volatility (20-day)")
+plt.show()
+
+cum_returns = (1 + returns).cumprod()
+
+rolling_max = cum_returns.cummax()
+drawdown = (cum_returns - rolling_max) / rolling_max
+
+drawdown.plot(figsize=(10,6))
+plt.title("Drawdown During COVID")
+plt.show()
+
+
+
+sns.heatmap(returns.corr(), annot=True)
+plt.title("Correlation Matrix")
+plt.show()
+
+normalized.plot(figsize=(10,6))
+
+plt.axvline("2020-03-11", color='red', linestyle='--', label="WHO Pandemic Declaration")
+
+plt.legend()
+plt.title("COVID Impact on Stocks")
+plt.show()
+
+market = returns["^GSPC"]
+
+betas = {}
+
+for stock in ["AAPL", "DAL", "XOM", "AMZN"]:
+    beta = returns[stock].cov(market) / market.var()
+    betas[stock] = beta
+
+print(betas)
